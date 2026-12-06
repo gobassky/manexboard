@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#303F9F">
+<title>manexboard</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="actionbar">manexboard</header>
+  <main id="screen">
+    <!-- TableArrangement3 : key entry -->
+    <div id="TableArrangement3" class="table t3">
+      <input id="PasswordTextBox1" type="password" placeholder="Type Key Here" autocomplete="off">
+      <button id="Button5" class="btn">Enter Key</button>
+    </div>
+
+    <div id="Label8" class="label center">Manexboard (c) 2025 Gobassky</div>
+
+    <!-- TableArrangement1 : inputs -->
+    <div id="TableArrangement1" class="table t1" hidden>
+      <div class="label r0 c0" id="Label1">Guide Course</div>
+      <input class="tb r0 c1" id="TextBoxGuideCourse" inputmode="decimal" value="000">
+      <button class="btn r0 c2 picker" id="ListPickerScale">Board Scale 2.5 c</button>
+
+      <div class="label r1 c0" id="Label3">Guide Speed</div>
+      <input class="tb r1 c1" id="TextBoxGuideSpeed" inputmode="decimal" value="10">
+      <div class="label center r1 c2" id="Label7"></div>
+
+      <div class="label r2 c0" id="Label5">Station Speed</div>
+      <input class="tb r2 c1" id="TextBoxStationSpeed" inputmode="decimal" value="25">
+      <div class="label center r2 c2" id="Label10"></div>
+    </div>
+
+    <div id="OrientMode" class="seg seg2" hidden role="radiogroup" aria-label="Board orientation">
+      <button type="button" class="segbtn" id="ModeCourseUp" data-orient="course" aria-pressed="true">Course-up</button>
+      <button type="button" class="segbtn" id="ModeNorthUp" data-orient="north" aria-pressed="false">North-up</button>
+    </div>
+
+    <!-- Canvas1 : maneuvering board -->
+    <div id="Canvas1" hidden>
+      <svg id="board" aria-label="Maneuvering board"></svg>
+      <svg id="track" aria-hidden="true"><line id="trackLine" x1="0" y1="0" x2="0" y2="0" hidden></line></svg>
+      <div class="sprite" id="GreyShipSprite" hidden><img src="assets/greyboat.jpg" alt="" draggable="false"></div>
+      <div class="sprite" id="GuideShipSprite"><img src="assets/redboat.jpg" alt="" draggable="false"></div>
+      <div class="sprite own" id="OwnShipSprite"><img src="assets/oneboat.jpg" alt="" draggable="false"></div>
+      <svg id="tri" aria-hidden="true"></svg>
+    </div>
+
+    <!-- Speed mode (rules: stationing / equal speed / division) -->
+    <div id="SpeedMode" class="seg" hidden role="radiogroup" aria-label="Speed for this movement">
+      <button type="button" class="segbtn" id="ModeStationing" data-mode="stationing" aria-pressed="true">Stationing</button>
+      <button type="button" class="segbtn" id="ModeEqual" data-mode="equal" aria-pressed="false">Equal speed</button>
+      <button type="button" class="segbtn" id="ModeDivision" data-mode="division" aria-pressed="false">Division</button>
+    </div>
+
+    <!-- TableArrangement2 : execute + result -->
+    <div id="TableArrangement2" class="table t2" hidden>
+      <button class="btn" id="ButtonExecute">Execute</button>
+      <div class="label bold16" id="Label6"></div>
+      <div class="label" id="Label9"></div>
+      <div class="label alt" id="LabelAlt" hidden></div>
+    </div>
+    <div id="TriControls" class="table t4" hidden>
+      <button class="btn" id="ButtonTriangle">Speed triangle: ON</button>
+      <button class="btn" id="ButtonSpeedScale">Speed scale: Auto</button>
+    </div>
+  </main>
+</div>
+
+<!-- Notifier1.ShowMessageDialog -->
+<div id="dialogScrim" hidden>
+  <div id="dialog" role="alertdialog" aria-modal="true">
+    <h2 id="dialogTitle"></h2>
+    <p id="dialogMsg"></p>
+    <div class="actions"><button id="dialogBtn" class="flat"></button></div>
+  </div>
+</div>
+<!-- ListPicker dialog -->
+<div id="pickerScrim" hidden>
+  <div id="picker" role="dialog" aria-modal="true">
+    <h2 id="pickerTitle"></h2>
+    <ul id="pickerList"></ul>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="calc.js"></script>
+<script src="board.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
