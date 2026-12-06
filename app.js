@@ -176,7 +176,6 @@ const SPEED_SCALES = [0, 10, 20, 30, 40, 60, 100];                 // knots at t
 
 /* ---- speed mode (stationing / equal / division) ---- */
 const MODE_LABEL = {stationing:'Stationing', equal:'Equal speed', division:'Division'};
-const MODE_SHORT = {stationing:'A Stn', equal:'A Equal', division:'A Div'};
 function chosenOwnSpeed(){
   const typedG = num($('TextBoxGuideSpeed').value), typedS = num($('TextBoxStationSpeed').value);
   const sg = Number.isFinite(typedG) ? typedG : GuideSpeed;
@@ -348,8 +347,7 @@ function onDrag(e){
 function setSteerLine(steer, minutes){
   const course = pad3(Math.round(steer) % 360);
   $('Label6').innerHTML = 'STEER <span class="steer-num">'+course+'</span>';
-  const mode = ORIGINAL ? '' : ((MODE_SHORT[speedMode] || '') + ' ');
-  $('Label9').textContent = mode + 'in ' + TimeTextOut(isFinite(minutes) ? minutes : 0);
+  $('Label9').textContent = 'A Stn in ' + TimeTextOut(isFinite(minutes) ? minutes : 0);
 }
 /* ---- ButtonExecute.Click ---- */
 function validateCorrect(gc, gs, ss){
@@ -397,8 +395,7 @@ function execute(){
   setSteerLine(res.steer, res.minutes);
   const alt = res.alt; $('LabelAlt').hidden = !alt;
   if (alt){
-    const mode = ORIGINAL ? '' : ((MODE_SHORT[speedMode] || '') + ' ');
-    $('LabelAlt').innerHTML = 'or STEER <span class="steer-num">'+pad3(Math.round(alt.steer) % 360)+'</span> '+mode+'in ' + TimeTextOut(alt.minutes) + ' (slower alternative)';
+    $('LabelAlt').innerHTML = 'or STEER <span class="steer-num">'+pad3(Math.round(alt.steer) % 360)+'</span> A Stn in ' + TimeTextOut(alt.minutes) + ' (slower alternative)';
   }
   lastSolve = ORIGINAL ? null : {input, res};
   startStbd = ownStbd; startAhead = ownAhead;
