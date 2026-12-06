@@ -270,11 +270,16 @@ function layoutCanvas(){
   startStbd = ownStbd; startAhead = ownAhead;
   relayout();
 }
+function syncHeaderVar(){
+  const bar = $('actionbar');
+  if (!bar) return;
+  document.documentElement.style.setProperty('--header-h', Math.round(bar.getBoundingClientRect().height) + 'px');
+}
 let layoutLock = false;
 function relayout(){
   if ($('workspace').hidden || layoutLock) return;
   layoutLock = true;
-  try { sizeBoard(); placeAll(); drawBoard(); }
+  try { syncHeaderVar(); sizeBoard(); placeAll(); drawBoard(); }
   finally { layoutLock = false; }
 }
 function clearSolution(){
@@ -421,6 +426,8 @@ if (menuScrim){
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenuOpen(false); });
 
+syncHeaderVar();
+addEventListener('resize', syncHeaderVar);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js', {scope: './'}).catch(()=>{});
 addEventListener('resize', relayout);
 addEventListener('orientationchange', () => setTimeout(relayout, 200));
