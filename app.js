@@ -134,8 +134,13 @@ function placeSprite(el, stbd, ahead, headingTrue){
   const p = CALC.tacToScreen(stbd, ahead, GuideCourse, northUp, pxPerCable(), guideCenter());
   const s = spriteSize();
   el.style.width = s.w+'px'; el.style.height = s.h+'px';
-  moveTo(el, p.x - s.w/2, p.y - s.h/2);
   const screenHdg = northUp ? headingTrue : norm360(headingTrue - GuideCourse);
+  const {w,h} = boardBox();
+  const rad = screenHdg*Math.PI/180, cA = Math.abs(Math.cos(rad)), sA = Math.abs(Math.sin(rad));
+  const hw = (s.w*cA + s.h*sA)/2, hh = (s.w*sA + s.h*cA)/2, pad = 2;
+  const cx = Math.min(Math.max(p.x, pad+hw), Math.max(pad+hw, (w||0) - pad - hw));
+  const cy = Math.min(Math.max(p.y, pad+hh), Math.max(pad+hh, (h||0) - pad - hh));
+  moveTo(el, cx - s.w/2, cy - s.h/2);
   el.style.transform = 'rotate('+screenHdg+'deg)';
 }
 function placeAll(){
@@ -154,12 +159,12 @@ function refreshOrient(){
 }
 function applyOrient(nu){
   northUp = !!nu; DB.set('northUp', northUp); refreshOrient();
-  if (!$('workspace').hidden){ relayout(); if (!grey.hidden) updateDragLabels(); }
+  if (!$('workspace').hidden){ relayout(); updateDragLabels(); }
 }
 ['ModeCourseUp','ModeNorthUp'].forEach(id => $(id).addEventListener('click', () => applyOrient(id==='ModeNorthUp')));
 $('TextBoxGuideCourse').addEventListener('input', () => {
   const v = num($('TextBoxGuideCourse').value);
-  if (v>=0 && v<360){ GuideCourse = v; GuideCourseRaw = $('TextBoxGuideCourse').value.trim(); if (!$('workspace').hidden){ relayout(); if (!grey.hidden) updateDragLabels(); } }
+  if (v>=0 && v<360){ GuideCourse = v; GuideCourseRaw = $('TextBoxGuideCourse').value.trim(); if (!$('workspace').hidden){ relayout(); updateDragLabels(); } }
 });
 
 /* ---- board drawing ---- */
@@ -225,12 +230,12 @@ function drawTriangle(){
   $('ButtonTriangle').textContent = 'Speed triangle: ' + (triOn ? 'ON' : 'OFF');
   $('ButtonSpeedScale').textContent = 'Speed scale: ' + (speedScaleSel ? speedScaleSel + ' kn' : 'Auto (' + autoSpeedScale() + ' kn)');
 }
-$('ButtonTriangle').onclick = () => { triOn = !triOn; DB.set('triOn', triOn); drawTriangle(); };
+$('ButtonTriangle').onclick = () => { triOn = !triOn; DB.set('triOn', triOn); drawTriangle(); placeAll(); };
 $('ButtonSpeedScale').onclick = () => {
   $('pickerTitle').textContent = 'Speed scale: knots at the outer ring';
   const ul = $('pickerList'); ul.innerHTML = '';
   SPEED_SCALES.forEach(v => { const li = document.createElement('li'); li.textContent = v ? v + ' kn' : 'Auto';
-    li.onclick = () => { speedScaleSel = v; DB.set('speedScaleSel', v); $('pickerScrim').hidden = true; drawTriangle(); };
+    li.onclick = () => { speedScaleSel = v; DB.set('speedScaleSel', v); $('pickerScrim').hidden = true; drawTriangle(); placeAll(); };
     ul.appendChild(li); });
   $('pickerScrim').hidden = false;
 };
@@ -309,13 +314,29 @@ $('Button5').onclick = async () => {
 $('PasswordTextBox1').addEventListener('keydown', e => { if (e.key==='Enter') $('Button5').click(); });
 if (DB.get('Password','None') === CFG.keyHash) startApp();
 
-/* ---- ListPickerScale ---- */
+/* ---- ListPickerScale ----
+   Changing the board scale used to keep the old position in cables, so a smaller scale
+   plotted the ship outside the canvas (it "disappeared"). On a scale pick, place own
+   ship at the default station: 180° relative (directly astern; bottom in course-up,
+   reciprocal of the guide course in north-up) at the new scale's full range (outer ring). */
+function placeOnRangeAstern(){
+  ownStbd = 0; ownAhead = -Scale;      // Scale is the outer-ring radius in cables
+  startStbd = 0; startAhead = -Scale;
+}
+function applyBoardScale(newScale){
+  Scale = newScale;
+  $('ListPickerScale').textContent = scaleText();
+  placeOnRangeAstern();
+  clearSolution();
+  updateDragLabels();
+  if (typeof setMenuOpen === 'function') setMenuOpen(false);
+  relayout(); updateTrack(); VariableStore();
+}
 $('ListPickerScale').onclick = () => {
   $('pickerTitle').textContent = 'Select Scale on Manoeuvring Form';
   const ul = $('pickerList'); ul.innerHTML = '';
   SCALE_LABELS.forEach((t,i) => { const li = document.createElement('li'); li.textContent = t;
-    li.onclick = () => { Scale = SCALES[i]; $('ListPickerScale').textContent = scaleText(); $('pickerScrim').hidden = true;
-      placeAll(); drawBoard(); if (!grey.hidden) updateDragLabels(); };
+    li.onclick = () => { $('pickerScrim').hidden = true; applyBoardScale(SCALES[i]); };
     ul.appendChild(li); });
   $('pickerScrim').hidden = false;
 };

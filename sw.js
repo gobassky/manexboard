@@ -1,4 +1,4 @@
-const CACHE = 'manexboard-v10';
+const CACHE = 'manexboard-v11';
 const FILES = ['./','index.html','style.css','app.js','config.js','calc.js','board.js','manifest.json',
   'assets/oneboat.jpg','assets/redboat.jpg','assets/greyboat.jpg',
   'icons/icon.svg','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png'];
