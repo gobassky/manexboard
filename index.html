@@ -14,7 +14,41 @@
 </head>
 <body>
 <div id="app">
-  <header id="actionbar">manexboard</header>
+  <header id="actionbar">
+    <span id="appTitle">manexboard</span>
+    <button type="button" id="MenuButton" aria-label="More options" aria-haspopup="true" aria-expanded="false" aria-controls="overflowMenu">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="5" r="2" fill="currentColor"/>
+        <circle cx="12" cy="12" r="2" fill="currentColor"/>
+        <circle cx="12" cy="19" r="2" fill="currentColor"/>
+      </svg>
+    </button>
+  </header>
+
+  <div id="menuScrim" hidden>
+    <div id="overflowMenu" role="dialog" aria-label="Board options">
+      <div class="menu-section">
+        <div class="menu-label">Board orientation</div>
+        <div id="OrientMode" class="seg seg2" role="radiogroup" aria-label="Board orientation">
+          <button type="button" class="segbtn" id="ModeCourseUp" data-orient="course" aria-pressed="true">Course-up</button>
+          <button type="button" class="segbtn" id="ModeNorthUp" data-orient="north" aria-pressed="false">North-up</button>
+        </div>
+      </div>
+      <div class="menu-section">
+        <div class="menu-label">Board scale</div>
+        <button class="btn picker" id="ListPickerScale">Board Scale 2.5 c</button>
+      </div>
+      <div class="menu-section">
+        <div class="menu-label">Speed triangle</div>
+        <button class="btn" id="ButtonTriangle">Speed triangle: ON</button>
+      </div>
+      <div class="menu-section">
+        <div class="menu-label">Speed scale</div>
+        <button class="btn" id="ButtonSpeedScale">Speed scale: Auto</button>
+      </div>
+    </div>
+  </div>
+
   <main id="screen">
     <!-- TableArrangement3 : key entry -->
     <div id="TableArrangement3" class="table t3">
@@ -24,26 +58,24 @@
 
     <div id="workspace" hidden>
       <div id="controlsTop">
-          <div id="Label8" class="label center">Manexboard (c) 2025 Gobassky</div>
-
-          <!-- TableArrangement1 : inputs -->
+          <!-- TableArrangement1 : essential inputs, one compact row on a phone -->
           <div id="TableArrangement1" class="table t1">
-            <div class="label r0 c0" id="Label1">Guide Course</div>
-            <input class="tb r0 c1" id="TextBoxGuideCourse" inputmode="decimal" value="000">
-            <button class="btn r0 c2 picker" id="ListPickerScale">Board Scale 2.5 c</button>
-
-            <div class="label r1 c0" id="Label3">Guide Speed</div>
-            <input class="tb r1 c1" id="TextBoxGuideSpeed" inputmode="decimal" value="10">
-            <div class="label center r1 c2" id="Label7"></div>
-
-            <div class="label r2 c0" id="Label5">Station Speed</div>
-            <input class="tb r2 c1" id="TextBoxStationSpeed" inputmode="decimal" value="25">
-            <div class="label center r2 c2" id="Label10"></div>
+            <div class="field">
+              <div class="label" id="Label1">Guide Course</div>
+              <input class="tb" id="TextBoxGuideCourse" inputmode="decimal" value="000">
+            </div>
+            <div class="field">
+              <div class="label" id="Label3">Guide Speed</div>
+              <input class="tb" id="TextBoxGuideSpeed" inputmode="decimal" value="10">
+            </div>
+            <div class="field">
+              <div class="label" id="Label5">Station Speed</div>
+              <input class="tb" id="TextBoxStationSpeed" inputmode="decimal" value="25">
+            </div>
           </div>
-
-          <div id="OrientMode" class="seg seg2" role="radiogroup" aria-label="Board orientation">
-            <button type="button" class="segbtn" id="ModeCourseUp" data-orient="course" aria-pressed="true">Course-up</button>
-            <button type="button" class="segbtn" id="ModeNorthUp" data-orient="north" aria-pressed="false">North-up</button>
+          <div id="bearingRow">
+            <span class="label" id="Label7"></span>
+            <span class="label" id="Label10"></span>
           </div>
       </div>
 
@@ -59,7 +91,6 @@
       </div>
 
       <div id="controlsBottom">
-        <!-- Speed mode (rules: stationing / equal speed / division) -->
         <div id="SpeedMode" class="seg" role="radiogroup" aria-label="Speed for this movement">
           <button type="button" class="segbtn" id="ModeStationing" data-mode="stationing" aria-pressed="true">Stationing</button>
           <button type="button" class="segbtn" id="ModeEqual" data-mode="equal" aria-pressed="false">Equal speed</button>
@@ -77,14 +108,13 @@
             <div class="label alt" id="LabelAlt" hidden></div>
           </div>
         </div>
-        <div id="TriControls" class="table t4">
-          <button class="btn" id="ButtonTriangle">Speed triangle: ON</button>
-          <button class="btn" id="ButtonSpeedScale">Speed scale: Auto</button>
-        </div>
       </div>
     </div>
   </main>
-  <footer id="disclaimer">Solutions are based on relative-motion trigonometry only and do not take into account ship turning characteristics (advance, transfer, acceleration).</footer>
+  <footer id="disclaimer">
+    <div id="Label8">Manexboard (c) 2025 Gobassky</div>
+    <div id="disclaimerText">Solutions are based on relative-motion trigonometry only and do not take into account ship turning characteristics (advance, transfer, acceleration).</div>
+  </footer>
 </div>
 
 <!-- Notifier1.ShowMessageDialog -->

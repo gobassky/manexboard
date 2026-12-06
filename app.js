@@ -28,15 +28,40 @@ const boardBox = () => ({w: canvas.clientWidth, h: canvas.clientHeight});
 const W = () => boardBox().w || $('screen').clientWidth;           // board width, used as the plotting scale
 const pos = el => ({x: parseFloat(el.style.left)||0, y: parseFloat(el.style.top)||0});
 const moveTo = (el,x,y) => { el.style.left = x+'px'; el.style.top = y+'px'; };
+function isPhonePortrait(){
+  return matchMedia('(max-width:767px)').matches && matchMedia('(orientation: portrait)').matches;
+}
 function sizeBoard(){
   const col = $('boardCol');
   if (!col || $('workspace').hidden) return;
+  const bearing = $('bearingRow');
+  if (isPhonePortrait()){
+    // Full viewport width. Square when leftover height allows; otherwise a shorter full-width board.
+    // Any leftover after a square board goes to the bearing row so the reading sits in that gap.
+    if (bearing) bearing.style.minHeight = '';
+    const vh = document.documentElement.clientHeight, vw = document.documentElement.clientWidth;
+    const barH = $('actionbar').getBoundingClientRect().height;
+    const footH = $('disclaimer').getBoundingClientRect().height;
+    const topH = $('controlsTop').getBoundingClientRect().height;
+    const botH = $('controlsBottom').getBoundingClientRect().height;
+    let leftover = Math.floor(vh - barH - footH - topH - botH) - 1;
+    const side = Math.max(120, Math.min(vw, leftover));
+    const extra = Math.max(0, leftover - side);
+    if (bearing && extra > 0){
+      const nat = Math.ceil(bearing.getBoundingClientRect().height);
+      bearing.style.minHeight = (nat + extra) + 'px';
+    }
+    const nw = Math.floor(vw), nh = Math.floor(side);
+    if (canvas.style.width===nw+'px' && canvas.style.height===nh+'px') return;
+    canvas.style.width = nw+'px';
+    canvas.style.height = nh+'px';
+    return;
+  }
+  if (bearing) bearing.style.minHeight = '';
   const availW = col.clientWidth, availH = col.clientHeight;
   if (availW < 40 || availH < 40) return;
-  let w = Math.min(availW, availH/1.07), h = w*1.07;
-  if (h > availH){ h = availH; w = h/1.07; }
-  if (w > availW){ w = availW; h = w*1.07; }
-  const nw=Math.floor(w), nh=Math.floor(h);
+  const side = Math.floor(Math.min(availW, availH));
+  const nw = side, nh = side;
   if (canvas.style.width===nw+'px' && canvas.style.height===nh+'px') return;
   canvas.style.width = nw+'px';
   canvas.style.height = nh+'px';
@@ -217,15 +242,16 @@ function layoutCanvas(){
   startStbd = ownStbd; startAhead = ownAhead;
   relayout();
 }
+let layoutLock = false;
 function relayout(){
-  if ($('workspace').hidden) return;
-  sizeBoard();
-  placeAll();
-  drawBoard();
+  if ($('workspace').hidden || layoutLock) return;
+  layoutLock = true;
+  try { sizeBoard(); placeAll(); drawBoard(); }
+  finally { layoutLock = false; }
 }
 function clearSolution(){
   lastSolve = null; moved = false; grey.hidden = true;
-  $('Label6').textContent = ''; $('Label9').textContent = ''; $('LabelAlt').hidden = true;
+  $('Label6').textContent = ''; $('Label9').textContent = ''; $('LabelAlt').textContent = ''; $('LabelAlt').hidden = true;
 }
 /* Formation 1: 1 nm (10 cables) directly astern of the guide. If the current scale cannot show 1 nm, switch to 5 nm. */
 function ensureScaleForFormation1(){
@@ -289,6 +315,12 @@ function onDrag(e){
   updateDragLabels(); updateTrack();
 }
 
+
+function setSteerLine(steer, minutes){
+  const course = pad3(Math.round(steer) % 360);
+  $('Label6').innerHTML = 'STEER <span class="steer-num">'+course+'</span>';
+  $('Label9').textContent = ' in ' + TimeTextOut(isFinite(minutes) ? minutes : 0);
+}
 /* ---- ButtonExecute.Click ---- */
 function validateCorrect(gc, gs, ss){
   if (!(gc >= 0 && gc < 360)) return 'Guide Course: Please enter between 000 to 359';
@@ -332,10 +364,9 @@ function execute(){
     }
   }
   Steer = res.steer;
-  $('Label6').textContent = 'STEER ' + pad3(Math.round(res.steer) % 360);
-  $('Label9').textContent = ' in ' + TimeTextOut(isFinite(res.minutes) ? res.minutes : 0);
+  setSteerLine(res.steer, res.minutes);
   const alt = res.alt; $('LabelAlt').hidden = !alt;
-  if (alt) $('LabelAlt').textContent = 'or STEER ' + pad3(Math.round(alt.steer) % 360) + ' in ' + TimeTextOut(alt.minutes) + ' (slower alternative)';
+  if (alt) $('LabelAlt').innerHTML = 'or STEER <span class="steer-num">'+pad3(Math.round(alt.steer) % 360)+'</span> in ' + TimeTextOut(alt.minutes) + ' (slower alternative)';
   lastSolve = ORIGINAL ? null : {input, res};
   startStbd = ownStbd; startAhead = ownAhead;
   grey.hidden = true; moved = false; relayout(); updateTrack();
@@ -344,6 +375,22 @@ function execute(){
 $('ButtonExecute').onclick = execute;
 
 /* ---- service worker ---- */
+
+/* ---- overflow menu (orientation, scale, triangle, speed scale) ---- */
+const menuBtn = $('MenuButton'), menuScrim = $('menuScrim');
+function setMenuOpen(open){
+  if (!menuBtn || !menuScrim) return;
+  menuScrim.hidden = !open;
+  menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+if (menuBtn){
+  menuBtn.addEventListener('click', e => { e.stopPropagation(); setMenuOpen(menuScrim.hidden); });
+}
+if (menuScrim){
+  menuScrim.addEventListener('click', e => { if (e.target === menuScrim) setMenuOpen(false); });
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenuOpen(false); });
+
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js', {scope: './'}).catch(()=>{});
 addEventListener('resize', relayout);
 addEventListener('orientationchange', () => setTimeout(relayout, 200));
