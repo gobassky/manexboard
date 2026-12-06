@@ -22,57 +22,69 @@
       <button id="Button5" class="btn">Enter Key</button>
     </div>
 
-    <div id="Label8" class="label center">Manexboard (c) 2025 Gobassky</div>
+    <div id="workspace" hidden>
+      <div id="controlsTop">
+          <div id="Label8" class="label center">Manexboard (c) 2025 Gobassky</div>
 
-    <!-- TableArrangement1 : inputs -->
-    <div id="TableArrangement1" class="table t1" hidden>
-      <div class="label r0 c0" id="Label1">Guide Course</div>
-      <input class="tb r0 c1" id="TextBoxGuideCourse" inputmode="decimal" value="000">
-      <button class="btn r0 c2 picker" id="ListPickerScale">Board Scale 2.5 c</button>
+          <!-- TableArrangement1 : inputs -->
+          <div id="TableArrangement1" class="table t1">
+            <div class="label r0 c0" id="Label1">Guide Course</div>
+            <input class="tb r0 c1" id="TextBoxGuideCourse" inputmode="decimal" value="000">
+            <button class="btn r0 c2 picker" id="ListPickerScale">Board Scale 2.5 c</button>
 
-      <div class="label r1 c0" id="Label3">Guide Speed</div>
-      <input class="tb r1 c1" id="TextBoxGuideSpeed" inputmode="decimal" value="10">
-      <div class="label center r1 c2" id="Label7"></div>
+            <div class="label r1 c0" id="Label3">Guide Speed</div>
+            <input class="tb r1 c1" id="TextBoxGuideSpeed" inputmode="decimal" value="10">
+            <div class="label center r1 c2" id="Label7"></div>
 
-      <div class="label r2 c0" id="Label5">Station Speed</div>
-      <input class="tb r2 c1" id="TextBoxStationSpeed" inputmode="decimal" value="25">
-      <div class="label center r2 c2" id="Label10"></div>
-    </div>
+            <div class="label r2 c0" id="Label5">Station Speed</div>
+            <input class="tb r2 c1" id="TextBoxStationSpeed" inputmode="decimal" value="25">
+            <div class="label center r2 c2" id="Label10"></div>
+          </div>
 
-    <div id="OrientMode" class="seg seg2" hidden role="radiogroup" aria-label="Board orientation">
-      <button type="button" class="segbtn" id="ModeCourseUp" data-orient="course" aria-pressed="true">Course-up</button>
-      <button type="button" class="segbtn" id="ModeNorthUp" data-orient="north" aria-pressed="false">North-up</button>
-    </div>
+          <div id="OrientMode" class="seg seg2" role="radiogroup" aria-label="Board orientation">
+            <button type="button" class="segbtn" id="ModeCourseUp" data-orient="course" aria-pressed="true">Course-up</button>
+            <button type="button" class="segbtn" id="ModeNorthUp" data-orient="north" aria-pressed="false">North-up</button>
+          </div>
+      </div>
 
-    <!-- Canvas1 : maneuvering board -->
-    <div id="Canvas1" hidden>
-      <svg id="board" aria-label="Maneuvering board"></svg>
-      <svg id="track" aria-hidden="true"><line id="trackLine" x1="0" y1="0" x2="0" y2="0" hidden></line></svg>
-      <div class="sprite" id="GreyShipSprite" hidden><img src="assets/greyboat.jpg" alt="" draggable="false"></div>
-      <div class="sprite" id="GuideShipSprite"><img src="assets/redboat.jpg" alt="" draggable="false"></div>
-      <div class="sprite own" id="OwnShipSprite"><img src="assets/oneboat.jpg" alt="" draggable="false"></div>
-      <svg id="tri" aria-hidden="true"></svg>
-    </div>
+      <div id="boardCol">
+        <div id="Canvas1">
+          <svg id="board" aria-label="Maneuvering board"></svg>
+          <svg id="track" aria-hidden="true"><line id="trackLine" x1="0" y1="0" x2="0" y2="0" hidden></line></svg>
+          <div class="sprite" id="GreyShipSprite" hidden><img src="assets/greyboat.jpg" alt="" draggable="false"></div>
+          <div class="sprite" id="GuideShipSprite"><img src="assets/redboat.jpg" alt="" draggable="false"></div>
+          <div class="sprite own" id="OwnShipSprite"><img src="assets/oneboat.jpg" alt="" draggable="false"></div>
+          <svg id="tri" aria-hidden="true"></svg>
+        </div>
+      </div>
 
-    <!-- Speed mode (rules: stationing / equal speed / division) -->
-    <div id="SpeedMode" class="seg" hidden role="radiogroup" aria-label="Speed for this movement">
-      <button type="button" class="segbtn" id="ModeStationing" data-mode="stationing" aria-pressed="true">Stationing</button>
-      <button type="button" class="segbtn" id="ModeEqual" data-mode="equal" aria-pressed="false">Equal speed</button>
-      <button type="button" class="segbtn" id="ModeDivision" data-mode="division" aria-pressed="false">Division</button>
-    </div>
+      <div id="controlsBottom">
+        <!-- Speed mode (rules: stationing / equal speed / division) -->
+        <div id="SpeedMode" class="seg" role="radiogroup" aria-label="Speed for this movement">
+          <button type="button" class="segbtn" id="ModeStationing" data-mode="stationing" aria-pressed="true">Stationing</button>
+          <button type="button" class="segbtn" id="ModeEqual" data-mode="equal" aria-pressed="false">Equal speed</button>
+          <button type="button" class="segbtn" id="ModeDivision" data-mode="division" aria-pressed="false">Division</button>
+        </div>
 
-    <!-- TableArrangement2 : execute + result -->
-    <div id="TableArrangement2" class="table t2" hidden>
-      <button class="btn" id="ButtonExecute">Execute</button>
-      <div class="label bold16" id="Label6"></div>
-      <div class="label" id="Label9"></div>
-      <div class="label alt" id="LabelAlt" hidden></div>
-    </div>
-    <div id="TriControls" class="table t4" hidden>
-      <button class="btn" id="ButtonTriangle">Speed triangle: ON</button>
-      <button class="btn" id="ButtonSpeedScale">Speed scale: Auto</button>
+        <div id="TableArrangement2">
+          <div class="fire-row">
+            <button type="button" class="btn-reset" id="ButtonReset">Reset to Formation 1</button>
+            <button type="button" class="btn-fire" id="ButtonExecute">Execute</button>
+          </div>
+          <div class="result-row">
+            <div class="label bold16" id="Label6"></div>
+            <div class="label" id="Label9"></div>
+            <div class="label alt" id="LabelAlt" hidden></div>
+          </div>
+        </div>
+        <div id="TriControls" class="table t4">
+          <button class="btn" id="ButtonTriangle">Speed triangle: ON</button>
+          <button class="btn" id="ButtonSpeedScale">Speed scale: Auto</button>
+        </div>
+      </div>
     </div>
   </main>
+  <footer id="disclaimer">Solutions are based on relative-motion trigonometry only and do not take into account ship turning characteristics (advance, transfer, acceleration).</footer>
 </div>
 
 <!-- Notifier1.ShowMessageDialog -->

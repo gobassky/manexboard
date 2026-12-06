@@ -24,9 +24,28 @@ const SCALES = [1.5, 2.5, 5, 10, 50, 100];                         // ListPicker
 const SCALE_LABELS = ['1.5 c','2.5 c','5 c','1 nm','5 nm','10 nm'];
 
 const canvas = $('Canvas1'), own = $('OwnShipSprite'), guide = $('GuideShipSprite'), grey = $('GreyShipSprite');
-const W = () => $('screen').clientWidth;                           // Screen1.Width (css px ~ dp)
+const boardBox = () => ({w: canvas.clientWidth, h: canvas.clientHeight});
+const W = () => boardBox().w || $('screen').clientWidth;           // board width, used as the plotting scale
 const pos = el => ({x: parseFloat(el.style.left)||0, y: parseFloat(el.style.top)||0});
 const moveTo = (el,x,y) => { el.style.left = x+'px'; el.style.top = y+'px'; };
+function sizeBoard(){
+  const col = $('boardCol');
+  if (!col || $('workspace').hidden) return;
+  const availW = col.clientWidth, availH = col.clientHeight;
+  if (availW < 40 || availH < 40) return;
+  let w = Math.min(availW, availH/1.07), h = w*1.07;
+  if (h > availH){ h = availH; w = h/1.07; }
+  if (w > availW){ w = availW; h = w*1.07; }
+  const nw=Math.floor(w), nh=Math.floor(h);
+  if (canvas.style.width===nw+'px' && canvas.style.height===nh+'px') return;
+  canvas.style.width = nw+'px';
+  canvas.style.height = nh+'px';
+}
+function spriteSize(){
+  const w = boardBox().w || 390;
+  const h = Math.max(32, Math.round(w*46/390));
+  return {w: Math.max(10, Math.round(h*15/46)), h};
+}
 
 /* ---- Notifier1.ShowMessageDialog ---- */
 function showMessageDialog(msg, title, btn){
@@ -40,7 +59,7 @@ const SpriteOffsetX = x => x - 6;
 const SpriteOffsetY = y => y - 22;
 const pad3 = s => { s = String(s); return s.length===1 ? '00'+s : s.length===2 ? '0'+s : s; };   // BearingTextOut
 const num = s => (s.trim()==='' || isNaN(Number(s))) ? NaN : Number(s);
-const cablesPerPx = () => Scale / (W()/BOARD.RING_DIV);            // outer ring = Scale cables
+const cablesPerPx = () => Scale / ((boardBox().w||W())/BOARD.RING_DIV);  // outer ring = Scale cables
 const calDistance = (x1,y1,x2,y2) => (Math.hypot(x1-x2, y1-y2) * cablesPerPx()).toFixed(2);
 const calGuideBearing = (x1,y1,x2,y2) => {                         // true bearing of own ship from the guide
   let b = GuideCourse + Math.round(deg(Math.atan2(x1-x2, y1-y2)));
@@ -56,11 +75,13 @@ function TimeTextOut(t){                                           // minutes ->
 const scaleText = () => 'Board Scale ' + (Scale>9 ? (Scale/10)+' nm' : Scale+' cables');
 
 
-const guideCenter = () => ({x: W()/2, y: W()*1.07/2});
-const pxPerCable = () => W()/BOARD.RING_DIV / Scale;
+const guideCenter = () => { const b=boardBox(); return {x: b.w/2, y: b.h/2}; };
+const pxPerCable = () => (boardBox().w||W())/BOARD.RING_DIV / Scale;
 function placeSprite(el, stbd, ahead, headingTrue){
   const p = CALC.tacToScreen(stbd, ahead, GuideCourse, northUp, pxPerCable(), guideCenter());
-  moveTo(el, p.x - 7, p.y - 23);
+  const s = spriteSize();
+  el.style.width = s.w+'px'; el.style.height = s.h+'px';
+  moveTo(el, p.x - s.w/2, p.y - s.h/2);
   const screenHdg = northUp ? headingTrue : norm360(headingTrue - GuideCourse);
   el.style.transform = 'rotate('+screenHdg+'deg)';
 }
@@ -80,16 +101,16 @@ function refreshOrient(){
 }
 function applyOrient(nu){
   northUp = !!nu; DB.set('northUp', northUp); refreshOrient();
-  if (!canvas.hidden){ placeAll(); drawBoard(); if (!grey.hidden) updateDragLabels(); }
+  if (!$('workspace').hidden){ relayout(); if (!grey.hidden) updateDragLabels(); }
 }
 ['ModeCourseUp','ModeNorthUp'].forEach(id => $(id).addEventListener('click', () => applyOrient(id==='ModeNorthUp')));
 $('TextBoxGuideCourse').addEventListener('input', () => {
   const v = num($('TextBoxGuideCourse').value);
-  if (v>=0 && v<360){ GuideCourse = v; GuideCourseRaw = $('TextBoxGuideCourse').value.trim(); if (!canvas.hidden){ placeAll(); drawBoard(); if (!grey.hidden) updateDragLabels(); } }
+  if (v>=0 && v<360){ GuideCourse = v; GuideCourseRaw = $('TextBoxGuideCourse').value.trim(); if (!$('workspace').hidden){ relayout(); if (!grey.hidden) updateDragLabels(); } }
 });
 
 /* ---- board drawing ---- */
-function drawBoard(){ if (!canvas.hidden){ const w = W(), h = w*1.07; BOARD.render($('board'), w, h, Scale, headingUp()); $('track').setAttribute('viewBox', `0 0 ${w} ${h}`); updateTrack(); drawTriangle(); } }
+function drawBoard(){ if ($('workspace').hidden) return; const {w,h}=boardBox(); if (!w||!h) return; BOARD.render($('board'), w, h, Scale, headingUp()); $('track').setAttribute('viewBox', '0 0 '+w+' '+h); updateTrack(); drawTriangle(); }
 function updateTrack(){
   const l = $('trackLine'); if (grey.hidden){ l.setAttribute('hidden',''); return; }
   const g = pos(grey), o = pos(own); l.removeAttribute('hidden');
@@ -133,7 +154,7 @@ document.querySelectorAll('#SpeedMode .segbtn').forEach(b => b.addEventListener(
 function autoSpeedScale(){ const need = Math.max(GuideSpeed, chosenOwnSpeed().ss, 0) * 1.15; return [5,10,20,30,40,60,100,150].find(s => s >= need) || 150; }
 function speedOut(){ return speedScaleSel || autoSpeedScale(); }
 function drawTriangle(){
-  const show = triOn && !!lastSolve && !canvas.hidden, w = W(), h = w*1.07, s = lastSolve;
+  const show = triOn && !!lastSolve && !$('workspace').hidden, {w,h}=boardBox(), s = lastSolve;
   const o = {show, w, h};
   if (show){
     const rel = s.res.rel * Math.PI/180, gc = s.input.gc, ss = s.input.ss;
@@ -168,7 +189,7 @@ function VariableRecall(){
   StationingSpeed = Number(DB.get('StationingSpeed',25));
   Scale           = Number(DB.get('Scale',2.5));
   if (DB.get('StbdC', null)!==null){ ownStbd = Number(DB.get('StbdC')); ownAhead = Number(DB.get('AheadC')); }
-  else { ownStbd = 0; ownAhead = -Scale*0.7; }
+  else { goFormation1(false); }
   startStbd = ownStbd; startAhead = ownAhead;
   $('TextBoxGuideCourse').value = GuideCourseRaw;
   $('TextBoxGuideSpeed').value = GuideSpeed;
@@ -184,16 +205,36 @@ function VariableStore(){
   DB.set('StbdC', ownStbd); DB.set('AheadC', ownAhead);
 }
 function VariablesInit(){
-  ['TableArrangement1','OrientMode','SpeedMode','TableArrangement2','TriControls','Canvas1'].forEach(i => $(i).hidden = false);
+  $('workspace').hidden = false;
   if (ORIGINAL) $('SpeedMode').hidden = true;
   refreshSpeedMode(); refreshOrient();
   $('TableArrangement3').hidden = true;
   $('ListPickerScale').textContent = scaleText();
-  layoutCanvas(); drawBoard();
+  layoutCanvas();
+  requestAnimationFrame(() => { relayout(); });
 }
 function layoutCanvas(){
   startStbd = ownStbd; startAhead = ownAhead;
+  relayout();
+}
+function relayout(){
+  if ($('workspace').hidden) return;
+  sizeBoard();
   placeAll();
+  drawBoard();
+}
+function clearSolution(){
+  lastSolve = null; moved = false; grey.hidden = true;
+  $('Label6').textContent = ''; $('Label9').textContent = ''; $('LabelAlt').hidden = true;
+}
+/* Formation 1: 1 nm (10 cables) directly astern of the guide. If the current scale cannot show 1 nm, switch to 5 nm. */
+function ensureScaleForFormation1(){
+  if (Scale < 10){ Scale = 50; if ($('ListPickerScale')) $('ListPickerScale').textContent = scaleText(); }
+}
+function goFormation1(store){
+  ensureScaleForFormation1();
+  ownStbd = 0; ownAhead = -10; startStbd = 0; startAhead = -10;
+  if (store!==false){ clearSolution(); updateDragLabels(); relayout(); updateTrack(); VariableStore(); }
 }
 
 /* ---- login (Screen1.Initialize / Button5.Click) ---- */
@@ -235,9 +276,9 @@ own.addEventListener('pointermove', e => { if (dragging) onDrag(e); });
 own.addEventListener('pointerup', () => dragging = false);
 own.addEventListener('pointercancel', () => dragging = false);
 function onDrag(e){
-  const r = canvas.getBoundingClientRect();
-  const sx = Math.min(Math.max(e.clientX - r.left, 7), r.width - 8);
-  const sy = Math.min(Math.max(e.clientY - r.top, 23), r.height - 24);
+  const r = canvas.getBoundingClientRect(), s = spriteSize();
+  const sx = Math.min(Math.max(e.clientX - r.left, s.w/2), r.width - s.w/2);
+  const sy = Math.min(Math.max(e.clientY - r.top, s.h/2), r.height - s.h/2);
   const c = guideCenter();
   const tac = CALC.screenToTac(sx-c.x, sy-c.y, GuideCourse, northUp, pxPerCable());
   ownStbd = tac.x; ownAhead = tac.y;
@@ -283,7 +324,7 @@ function execute(){
   else {
     res = CALC.solveCorrect(input);
     if (!res.ok){
-      $('Label6').textContent = 'NO SOLUTION'; $('Label9').textContent = ''; $('LabelAlt').hidden = true;
+      $('Label6').textContent = 'NO SOLUTION'; $('Label9').textContent = ''; $('LabelAlt').hidden = true; relayout();
       const modeTxt = MODE_LABEL[speedMode] + ' ' + (+own.toFixed(1)) + ' kn';
       showMessageDialog(res.reason==='nomove' ? 'The black ship has not moved from its start position.'
         : 'Cannot reach that position at '+modeTxt+' with the guide making '+GuideSpeed+' kn. Use a higher speed or choose another position.','Oops','Ok');
@@ -297,12 +338,18 @@ function execute(){
   if (alt) $('LabelAlt').textContent = 'or STEER ' + pad3(Math.round(alt.steer) % 360) + ' in ' + TimeTextOut(alt.minutes) + ' (slower alternative)';
   lastSolve = ORIGINAL ? null : {input, res};
   startStbd = ownStbd; startAhead = ownAhead;
-  grey.hidden = true; moved = false; placeAll(); updateTrack(); drawTriangle();
+  grey.hidden = true; moved = false; relayout(); updateTrack();
   VariableStore();
 }
 $('ButtonExecute').onclick = execute;
 
 /* ---- service worker ---- */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js', {scope: './'}).catch(()=>{});
-addEventListener('resize', () => { if (!canvas.hidden){ placeAll(); drawBoard(); } });
+addEventListener('resize', relayout);
+addEventListener('orientationchange', () => setTimeout(relayout, 200));
+if (window.ResizeObserver){
+  const ro = new ResizeObserver(() => relayout());
+  const col = $('boardCol'); if (col) ro.observe(col);
+}
+$('ButtonReset').onclick = () => goFormation1(true);
 })();

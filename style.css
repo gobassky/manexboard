@@ -1,11 +1,16 @@
-/* MANEX look: App Inventor "AppTheme.Light.DarkActionBar", primary #3F51B5, dark #303F9F, accent #FF4081 */
-:root{--primary:#3F51B5;--primary-dark:#303F9F;--accent:#FF4081}
+/* manexboard: App Inventor-inspired chrome, plus a prominent Execute control and adaptive layout. */
+:root{--primary:#3F51B5;--primary-dark:#303F9F;--accent:#FF4081;--fire:#d32f2f;--fire-dark:#8e0000}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:#e9e9e9;font-family:Roboto,"Segoe UI",system-ui,sans-serif;color:#000;font-size:14px}
+html,body{margin:0;height:100%;background:#e9e9e9;font-family:Roboto,"Segoe UI",system-ui,sans-serif;color:#000;font-size:14px}
 [hidden]{display:none!important}
-#app{max-width:480px;margin:0 auto;min-height:100vh;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.15)}
-#actionbar{position:sticky;top:0;z-index:5;height:56px;line-height:56px;padding:0 16px;background:var(--primary);color:#fff;font-size:20px;font-weight:500;letter-spacing:.2px;box-shadow:0 2px 4px rgba(0,0,0,.3);padding-top:env(safe-area-inset-top)}
-#screen{padding:0 0 24px}
+#app{display:flex;flex-direction:column;min-height:100dvh;min-height:100vh;width:100%;max-width:none;margin:0 auto;background:#fff}
+#actionbar{position:sticky;top:0;z-index:5;flex:0 0 auto;height:56px;line-height:56px;padding:0 16px;padding-top:env(safe-area-inset-top);background:var(--primary);color:#fff;font-size:20px;font-weight:500;letter-spacing:.2px;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+#screen{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;min-width:0;padding:0}
+#workspace{flex:1 1 auto;display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top" "board" "bottom";min-height:0;min-width:0}
+#controlsTop{grid-area:top}
+#controlsBottom{grid-area:bottom}
+#boardCol{grid-area:board;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;background:#f7faf7;overflow:hidden}
+#Canvas1{position:relative;flex:0 0 auto;background:#fff;border:1px solid #c8e6c9;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .label{font-size:14px;padding:4px 6px;line-height:1.3}
 .label.center{text-align:center}
 .label.bold16{font-size:16px;font-weight:700}
@@ -21,9 +26,7 @@ input:focus{border-bottom-color:var(--accent)}
 .t1 .r0{grid-row:1}.t1 .r1{grid-row:2}.t1 .r2{grid-row:3}
 .t1 .c0{grid-column:1}.t1 .c1{grid-column:2}.t1 .c2{grid-column:3}
 .picker{width:100%;padding:6px 4px;font-size:13px}
-.t2{grid-template-columns:auto auto 1fr;gap:6px;padding:6px}
-#Canvas1{position:relative;width:100%;aspect-ratio:1/1.07;background:#fff;border-top:1px solid #c8e6c9;border-bottom:1px solid #c8e6c9;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-.sprite{position:absolute;width:15px;height:46px}
+.sprite{position:absolute;width:15px;height:46px;transform-origin:50% 50%}
 .sprite img{display:block;width:100%;height:100%;mix-blend-mode:multiply;pointer-events:none}
 .sprite.own{touch-action:none;cursor:grab;z-index:3}
 .sprite.own::before{content:"";position:absolute;inset:-12px -16px}
@@ -38,10 +41,10 @@ input:focus{border-bottom-color:var(--accent)}
 #pickerList{list-style:none;margin:0;padding:0}
 #pickerList li{padding:14px 24px;font-size:16px;border-top:1px solid #eee;cursor:pointer}
 #pickerList li:active{background:#eee}
-#board,#track{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+#board,#track,#tri{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+#tri{z-index:4}
 #trackLine{stroke:#3F51B5;stroke-width:1.5;stroke-dasharray:5 4}
-.label.alt{grid-column:1/-1;font-size:13px;color:#444}
-#tri{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.label.alt{font-size:13px;color:#444}
 .t4{grid-template-columns:1fr 1fr;gap:6px;padding:6px}
 
 .seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;padding:6px 6px 0;width:100%}
@@ -52,6 +55,36 @@ input:focus{border-bottom-color:var(--accent)}
 .segbtn[aria-pressed="true"]{background:#3F51B5;color:#fff;border-color:#303F9F;font-weight:700;z-index:1}
 .segbtn:disabled{opacity:.45}
 .segbtn .kn{display:block;font-weight:700;font-size:13px}
-
 .seg2{grid-template-columns:1fr 1fr;padding:6px 6px 2px}
-.sprite{transform-origin:50% 50%}
+
+/* Execute = primary 3D fire button; Reset = clearly secondary */
+.fire-row{display:flex;gap:10px;align-items:stretch;padding:8px 8px 6px}
+.btn-reset{appearance:none;-webkit-appearance:none;flex:0 1 auto;align-self:center;font:inherit;font-size:13px;font-weight:500;color:#555;background:#f3f3f3;border:1px solid #bdbdbd;border-radius:8px;min-height:40px;padding:6px 12px;box-shadow:none;cursor:pointer;max-width:46%}
+.btn-reset:active{background:#e6e6e6}
+.btn-fire{appearance:none;-webkit-appearance:none;flex:1 1 auto;font:inherit;font-size:20px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.45);
+  min-height:56px;padding:12px 22px;border:0;border-radius:14px;cursor:pointer;
+  background:linear-gradient(180deg,#ff7a7a 0%,#e53935 42%,#b71c1c 100%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.18), 0 7px 0 #7f1010, 0 10px 18px rgba(0,0,0,.35);
+  -webkit-tap-highlight-color:transparent}
+.btn-fire:hover{filter:brightness(1.06)}
+.btn-fire:focus-visible{outline:3px solid #303F9F;outline-offset:3px}
+.btn-fire:active{transform:translateY(5px);box-shadow:inset 0 2px 0 rgba(255,255,255,.3), inset 0 4px 8px rgba(0,0,0,.28), 0 2px 0 #7f1010, 0 4px 8px rgba(0,0,0,.3)}
+.result-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:0 8px 6px;min-height:2.8em}
+
+#disclaimer{flex:0 0 auto;font-size:11px;line-height:1.4;color:#666;text-align:center;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:#fafafa;border-top:1px solid #e6e6e6}
+
+/* Wider / taller screens: grow type a little; board uses leftover space (sized in JS). */
+@media (min-width:768px){
+  html,body{font-size:15px}
+  #disclaimer{font-size:12px}
+  .btn-fire{font-size:22px;min-height:60px}
+}
+@media (min-width:1200px){
+  html,body{font-size:16px}
+}
+
+/* Landscape on a tablet or desktop: board on the left, controls in a side column. */
+@media (orientation:landscape) and (min-width:700px){
+  #workspace{grid-template-columns:minmax(0,1fr) minmax(280px,400px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"board top" "board bottom"}
+  #controlsBottom{overflow-y:auto}
+}
