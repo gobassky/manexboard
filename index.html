@@ -73,11 +73,13 @@
               <input class="tb" id="TextBoxStationSpeed" inputmode="decimal" value="25">
             </div>
           </div>
-          <div id="bearingRow">
-            <span class="label" id="Label7"></span>
-            <span class="label" id="Label10"></span>
-          </div>
       </div>
+          <div id="bearingRow" class="info-box">
+            <div class="info-lines">
+              <div class="info-kicker" id="Label7">Bearing-Dist from Guide:</div>
+              <div class="info-value" id="Label10"></div>
+            </div>
+          </div>
 
       <div id="boardCol">
         <div id="Canvas1">
@@ -87,6 +89,14 @@
           <div class="sprite" id="GuideShipSprite"><img src="assets/redboat.jpg" alt="" draggable="false"></div>
           <div class="sprite own" id="OwnShipSprite"><img src="assets/oneboat.jpg" alt="" draggable="false"></div>
           <svg id="tri" aria-hidden="true"></svg>
+        </div>
+      </div>
+
+      <div id="resultRow" class="info-box result-row">
+        <div class="info-lines">
+          <div id="Label6"></div>
+          <div id="Label9"></div>
+          <div class="label alt" id="LabelAlt" hidden></div>
         </div>
       </div>
 
@@ -101,11 +111,6 @@
           <div class="fire-row">
             <button type="button" class="btn-reset" id="ButtonReset">Reset to Form 1</button>
             <button type="button" class="btn-fire" id="ButtonExecute">Execute</button>
-          </div>
-          <div class="result-row">
-            <div class="label bold16" id="Label6"></div>
-            <div class="label" id="Label9"></div>
-            <div class="label alt" id="LabelAlt" hidden></div>
           </div>
         </div>
       </div>

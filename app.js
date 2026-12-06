@@ -31,33 +31,61 @@ const moveTo = (el,x,y) => { el.style.left = x+'px'; el.style.top = y+'px'; };
 function isPhonePortrait(){
   return matchMedia('(max-width:767px)').matches && matchMedia('(orientation: portrait)').matches;
 }
+function isStackedBoard(){
+  return !matchMedia('(orientation: landscape) and (min-width:700px)').matches;
+}
 function sizeBoard(){
   const col = $('boardCol');
   if (!col || $('workspace').hidden) return;
-  const bearing = $('bearingRow');
-  if (isPhonePortrait()){
-    // Full viewport width. Square when leftover height allows; otherwise a shorter full-width board.
-    // Any leftover after a square board goes to the bearing row so the reading sits in that gap.
+  const bearing = $('bearingRow'), result = $('resultRow');
+  const resetBoxes = () => {
     if (bearing) bearing.style.minHeight = '';
+    if (result) result.style.minHeight = '';
+  };
+  if (isStackedBoard()){
+    // Bearing and STEER boxes get equal height, above and below the board.
+    // Leftover after a square (or full-width) board is split evenly between them.
+    resetBoxes();
     const vh = document.documentElement.clientHeight, vw = document.documentElement.clientWidth;
     const barH = $('actionbar').getBoundingClientRect().height;
     const footH = $('disclaimer').getBoundingClientRect().height;
     const topH = $('controlsTop').getBoundingClientRect().height;
     const botH = $('controlsBottom').getBoundingClientRect().height;
-    let leftover = Math.floor(vh - barH - footH - topH - botH) - 1;
-    const side = Math.max(120, Math.min(vw, leftover));
-    const extra = Math.max(0, leftover - side);
-    if (bearing && extra > 0){
-      const nat = Math.ceil(bearing.getBoundingClientRect().height);
-      bearing.style.minHeight = (nat + extra) + 'px';
+    const bearNat = bearing ? Math.ceil(bearing.getBoundingClientRect().height) : 0;
+    const resNat = result ? Math.ceil(result.getBoundingClientRect().height) : 0;
+    const boxMin = Math.max(bearNat, resNat, 1);
+    let leftover = Math.floor(vh - barH - footH - topH - botH - 2*boxMin) - 1;
+    leftover = Math.max(0, leftover);
+    const boardW = isPhonePortrait() ? vw : ($('workspace').clientWidth || vw);
+    // Outer ring radius is width/RING_DIV; keep enough height for the ring plus the title/caption.
+    const ringMinH = Math.ceil(2 * (boardW / (BOARD.RING_DIV || 2.3)) + 28);
+    let nw, nh;
+    if (isPhonePortrait() && leftover < ringMinH){
+      // Not enough height for a full-width ring (small phones): shrink to a square that fits.
+      const side = Math.max(80, leftover);
+      nw = nh = side;
+    } else if (isPhonePortrait()){
+      nw = Math.floor(boardW);
+      nh = Math.floor(Math.min(boardW, leftover));
+    } else {
+      const side = Math.max(80, Math.min(boardW, leftover));
+      nw = nh = side;
     }
-    const nw = Math.floor(vw), nh = Math.floor(side);
+    const extra = Math.max(0, leftover - nh);
+    const boxH = boxMin + Math.floor(extra / 2);
+    if (bearing) bearing.style.minHeight = boxH + 'px';
+    if (result) result.style.minHeight = boxH + 'px';
     if (canvas.style.width===nw+'px' && canvas.style.height===nh+'px') return;
     canvas.style.width = nw+'px';
     canvas.style.height = nh+'px';
     return;
   }
-  if (bearing) bearing.style.minHeight = '';
+  resetBoxes();
+  if (bearing && result){
+    const h = Math.max(Math.ceil(bearing.getBoundingClientRect().height), Math.ceil(result.getBoundingClientRect().height));
+    bearing.style.minHeight = h+'px';
+    result.style.minHeight = h+'px';
+  }
   const availW = col.clientWidth, availH = col.clientHeight;
   if (availW < 40 || availH < 40) return;
   const side = Math.floor(Math.min(availW, availH));
@@ -148,6 +176,7 @@ const SPEED_SCALES = [0, 10, 20, 30, 40, 60, 100];                 // knots at t
 
 /* ---- speed mode (stationing / equal / division) ---- */
 const MODE_LABEL = {stationing:'Stationing', equal:'Equal speed', division:'Division'};
+const MODE_SHORT = {stationing:'A Stn', equal:'A Equal', division:'A Div'};
 function chosenOwnSpeed(){
   const typedG = num($('TextBoxGuideSpeed').value), typedS = num($('TextBoxStationSpeed').value);
   const sg = Number.isFinite(typedG) ? typedG : GuideSpeed;
@@ -293,8 +322,8 @@ function updateDragLabels(){
   const bearing = calGuideBearing(ownStbd, ownAhead, 0, 0);         // tactical: x=stbd, y=ahead (fn adds GuideCourse to atan2(dx,dy))
   const distN = Math.hypot(ownStbd, ownAhead);
   const dist = distN.toFixed(2);
-  $('Label7').textContent = 'Bearing-Dist From Guide: ';
-  $('Label10').textContent = pad3(bearing) + ' - ' + (distN > 9 ? (distN/10).toFixed(2)+'nm' : dist+'c');
+  $('Label7').textContent = 'Bearing-Dist from Guide:';
+  $('Label10').textContent = pad3(bearing) + ' - ' + (distN > 9 ? (distN/10).toFixed(2)+' nm' : dist+' c');
 }
 let dragging = false;
 own.addEventListener('pointerdown', e => { dragging = true; own.setPointerCapture(e.pointerId); onDrag(e); e.preventDefault(); });
@@ -319,7 +348,8 @@ function onDrag(e){
 function setSteerLine(steer, minutes){
   const course = pad3(Math.round(steer) % 360);
   $('Label6').innerHTML = 'STEER <span class="steer-num">'+course+'</span>';
-  $('Label9').textContent = ' in ' + TimeTextOut(isFinite(minutes) ? minutes : 0);
+  const mode = ORIGINAL ? '' : ((MODE_SHORT[speedMode] || '') + ' ');
+  $('Label9').textContent = mode + 'in ' + TimeTextOut(isFinite(minutes) ? minutes : 0);
 }
 /* ---- ButtonExecute.Click ---- */
 function validateCorrect(gc, gs, ss){
@@ -366,7 +396,10 @@ function execute(){
   Steer = res.steer;
   setSteerLine(res.steer, res.minutes);
   const alt = res.alt; $('LabelAlt').hidden = !alt;
-  if (alt) $('LabelAlt').innerHTML = 'or STEER <span class="steer-num">'+pad3(Math.round(alt.steer) % 360)+'</span> in ' + TimeTextOut(alt.minutes) + ' (slower alternative)';
+  if (alt){
+    const mode = ORIGINAL ? '' : ((MODE_SHORT[speedMode] || '') + ' ');
+    $('LabelAlt').innerHTML = 'or STEER <span class="steer-num">'+pad3(Math.round(alt.steer) % 360)+'</span> '+mode+'in ' + TimeTextOut(alt.minutes) + ' (slower alternative)';
+  }
   lastSolve = ORIGINAL ? null : {input, res};
   startStbd = ownStbd; startAhead = ownAhead;
   grey.hidden = true; moved = false; relayout(); updateTrack();
